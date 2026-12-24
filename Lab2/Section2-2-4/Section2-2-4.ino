@@ -27,7 +27,7 @@ void test_Unit();
 void setup() {
   Serial.begin(115200);
   delay(1000);
-  Wire.begin(I2C_SDA, I2C_SCL);
+  LM73_beginCommu(LM73_ADDR);
 
   printMenu(); // แสดงเมนูคำสั่งเมื่อเปิด Serial Monitor
 }
