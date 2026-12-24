@@ -1,16 +1,18 @@
 #include <Wire.h>
+#define MCP_ADDR 0x6F
 
 void setup() {
   // put your setup code here, to run once:
   Serial.begin(115200);
   Serial.println("Scan !!\n");
   Wire.begin(4, 5);
-  scanAddr_I2C();
+  MCP_startOscillator();
 }
 
 void loop() {
   // put your main code here, to run repeatedly:
-
+  MCP_getSEC();
+  delay(1000);
 }
 
 void scanAddr_I2C() {
@@ -35,4 +37,27 @@ void scanAddr_I2C() {
   } else {
     Serial.println("Scan Done");
   }
+}
+
+uint8_t bcdToDec(uint8_t val) {
+  return ((val >> 4) * 10) + (val & 0x0F);
+}
+
+void MCP_getSEC(){
+  Wire.beginTransmission(MCP_ADDR);
+  Wire.write(0x00);
+  Wire.endTransmission(false);
+
+  Wire.requestFrom(MCP_ADDR, 1);
+  byte result = bcdToDec(Wire.read() & 0x7F);
+
+  Serial.println(result);
+  
+}
+
+void MCP_startOscillator() {
+  Wire.beginTransmission(MCP_ADDR);
+  Wire.write(0x00);      // Address ของ RTCSEC
+  Wire.write(0x80);      // ส่ง 1000 0000 -> ST = 1, วินาที = 00
+  Wire.endTransmission();
 }
