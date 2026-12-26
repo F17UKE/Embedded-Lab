@@ -6,7 +6,13 @@ void setup() {
   Serial.begin(115200);
   Serial.println("Scan !!\n");
   Wire.begin(4, 5);
-  MCP_startOscillator();
+  MCP_startOscillator(MCP_ADDR);
+  int hour;
+  String format;
+  MCP_getHOUR(MCP_ADDR, 1, hour, format)
+  Serial.print(hour); Serial.print(":");
+  Serial.print(MCP_getSEC(MCP_ADDR)); Serial.print(":");
+  Serial.print(MCP_getSEC(MCP_ADDR)); Serial.println(" " + format);
 }
 
 void loop() {
@@ -43,20 +49,50 @@ uint8_t bcdToDec(uint8_t val) {
   return ((val >> 4) * 10) + (val & 0x0F);
 }
 
-void MCP_getSEC(){
-  Wire.beginTransmission(MCP_ADDR);
+int MCP_getSEC(int addr) {
+  Wire.beginTransmission(addr);
   Wire.write(0x00);
   Wire.endTransmission(false);
 
-  Wire.requestFrom(MCP_ADDR, 1);
-  byte result = bcdToDec(Wire.read() & 0x7F);
-
-  Serial.println(result);
-  
+  Wire.requestFrom(addr, 1);
+  if (Wire.available()) {
+    return bcdToDec(Wire.read() & 0x7F);
+  }
+  return 0;
 }
 
-void MCP_startOscillator() {
-  Wire.beginTransmission(MCP_ADDR);
+int MCP_getMIN(int addr) {
+  Wire.beginTransmission(addr);
+  Wire.write(0x01);
+  Wire.endTransmission(false);
+
+  Wire.requestFrom(addr, 1);
+  if (Wire.available()) {
+    return bcdToDec(Wire.read() & 0x7F); 
+  }
+  return 0;
+}
+
+void MCP_getHOUR(int addr, int &hourOut, String &formatOut) {
+  Wire.beginTransmission(addr);
+  Wire.write(0x02);
+  Wire.endTransmission(false);
+
+  Wire.requestFrom(addr, 1);
+  if (!Wire.available()) return;
+  byte value = Wire.read();
+
+  if (value & 0x40) {
+    formatOut = (value & 0x20) ? "PM" : "AM";
+    hourOut   = bcdToDec(value & 0x1F);
+  } else {
+    formatOut = "";
+    hourOut   = bcdToDec(value & 0x3F);
+  }
+}
+
+void MCP_startOscillator(int addr) {
+  Wire.beginTransmission(addr);
   Wire.write(0x00);      // Address ของ RTCSEC
   Wire.write(0x80);      // ส่ง 1000 0000 -> ST = 1, วินาที = 00
   Wire.endTransmission();
